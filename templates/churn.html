@@ -8,26 +8,25 @@
     indicates a decline of at least 30% in spending or basket frequency.
 </p>
 
-<div class="row text-center mb-4">
-    <div class="col">
+<div>
+    <div>
         <h4>{{ high }}</h4>
         High risk
     </div>
-    <div class="col">
+    <div>
         <h4>{{ medium }}</h4>
         Medium risk
     </div>
-    <div class="col">
+    <div>
         <h4>{{ low }}</h4>
         Low risk
     </div>
-    <div class="col">
+    <div>
         <h4>{{ insufficient }}</h4>
         Insufficient history
     </div>
 </div>
 
-{{ chart|safe }}
 
 <p>
     <strong>Finding:</strong> {{ high + medium }} of {{ households }}
@@ -46,7 +45,7 @@
 
 <h4>At-Risk Households</h4>
 
-<table class="table table-striped">
+<table>
     <thead>
         <tr>
             <th>Household</th>

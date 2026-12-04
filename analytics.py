@@ -3,7 +3,7 @@ import plotly.express as px
 from itertools import combinations
 from collections import Counter
 
-def getDashboard(df, filters=None):
+def getDashboard(df, filters=None, includeCharts=True):
     filters = filters or {}
     years = sorted(df['YEAR'].unique())
     regions = sorted(df['STORE_REGION'].unique())
@@ -14,6 +14,11 @@ def getDashboard(df, filters=None):
     if filters.get('region'):
         df = df[df['STORE_REGION'] == filters['region']]
 
+    if filters.get('month'):
+        df = df[df['PURCHASE_DATE'].dt.month == int(filters['month'])]
+    if filters.get('department'):
+        df = df[df['DEPARTMENT'] == filters['department']]
+
     spend = df['SPEND'].sum()
     baskets = df['BASKET_NUM'].nunique()
     households = df['HSHD_NUM'].nunique()
@@ -21,6 +26,20 @@ def getDashboard(df, filters=None):
 
     monthly = df.groupby(df['PURCHASE_DATE'].dt.strftime('%Y-%m'))['SPEND'].sum().reset_index()
     commodities = df.groupby('COMMODITY')['SPEND'].sum().nlargest(10).reset_index()
+
+    context = {
+        'years': years,
+        'regions': regions,
+        'filters': filters,
+        'spend': spend,
+        'baskets': baskets,
+        'households': households,
+        'averageBasket': averageBasket,
+        'monthly': monthly.to_dict('records'),
+        'commodities': commodities.to_dict('records'),
+    }
+    if not includeCharts:
+        return context
 
     spendingChart = px.bar(
         monthly, x='PURCHASE_DATE', y='SPEND',
@@ -37,19 +56,14 @@ def getDashboard(df, filters=None):
     )
 
     return {
-        'years': years,
-        'regions': regions,
-        'filters': filters,
-        'spend': spend,
-        'baskets': baskets,
-        'households': households,
-        'averageBasket': averageBasket,
+        **context,
         'spendingChart': spendingChart.to_html(full_html=False, include_plotlyjs='cdn'),
         'commodityChart': commodityChart.to_html(full_html=False, include_plotlyjs=False)
     }
 
+
 def getBasketAnalysis(df):
-    baskets = df[df['UNITS'] > 0].groupby('BASKET_NUM')['COMMODITY'].apply(set)
+    baskets = df[df['UNITS'] > 0].groupby('BASKET_NUM')['COMMODITY'].apply(lambda values: set(values.dropna()))
 
     counts = Counter()
     pairs = Counter()
@@ -79,7 +93,7 @@ def getBasketAnalysis(df):
 
     return {'rules': rules}
 
-def getChurnAnalysis(df):
+def getChurnAnalysis(df, includeChart=True):
     spending = df.groupby(['HSHD_NUM', 'YEAR'])['SPEND'].sum().unstack(fill_value=0)
     baskets = df.groupby(['HSHD_NUM', 'YEAR'])['BASKET_NUM'].nunique().unstack(fill_value=0)
 
@@ -112,20 +126,21 @@ def getChurnAnalysis(df):
     risks = pd.DataFrame(results)
     counts = risks['risk'].value_counts()
 
-    chart = px.bar(
-        x=counts.index, y=counts.values,
-        title='Households by Churn Risk',
-        labels={'x': 'Risk level', 'y': 'Households'}
-    )
-
     atRisk = risks[risks['risk'].isin(['High', 'Medium'])].sort_values('risk')
 
-    return {
+    context = {
         'households': len(risks),
         'high': counts.get('High', 0),
         'medium': counts.get('Medium', 0),
         'low': counts.get('Low', 0),
         'insufficient': counts.get('Insufficient history', 0),
         'atRisk': atRisk.to_dict('records'),
-        'chart': chart.to_html(full_html=False, include_plotlyjs='cdn')
     }
+    if includeChart:
+        chart = px.bar(
+            x=counts.index, y=counts.values,
+            title='Households by Churn Risk',
+            labels={'x': 'Risk level', 'y': 'Households'}
+        )
+        context['chart'] = chart.to_html(full_html=False, include_plotlyjs='cdn')
+    return context

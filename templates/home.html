@@ -1,5 +1,9 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block content %}
 <h1>Retail Analytics</h1>
-<p>Group 3 shared starter application. Core features are not implemented yet.</p>
+{% if session.get('username') %}
+<p>Signed in as {{ session['username'] }}.</p>
+{% else %}
+<p>Log in to search transactions, upload a CSV, and view retail analysis.</p>
+{% endif %}
 {% endblock %}

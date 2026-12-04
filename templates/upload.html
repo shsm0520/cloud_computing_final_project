@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Upload</h1>
-<p>Not implemented yet.</p>
+<h1>Upload transactions</h1>
+<p>Choose a transactions CSV up to 10 MB. The app retains the last seven days of August through December in each year.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if uploaded_count %}<p>Saved {{ uploaded_count }} {{ 'transaction' if uploaded_count == 1 else 'transactions' }}. <a href="{{ url_for('search') }}">Search transactions</a></p>{% endif %}
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="form_token" value="{{ form_token }}">
+  <p><label>Transactions CSV <input type="file" name="transactions" accept=".csv,text/csv" required></label></p>
+  <button type="submit">Upload</button>
+</form>
 {% endblock %}

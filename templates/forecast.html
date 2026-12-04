@@ -8,34 +8,32 @@
     using historical weather data from Open-Meteo.
 </p>
 
-<div class="row text-center mb-4">
-    <div class="col">
+<div>
+    <div>
         <h4>{{ "%.2f"|format(temperatureCorrelation) }}</h4>
         Temperature correlation
     </div>
-    <div class="col">
+    <div>
         <h4>{{ "%.2f"|format(precipitationCorrelation) }}</h4>
         Precipitation correlation
     </div>
-    <div class="col">
+    <div>
         <h4>{{ "%.2f"|format(baselineMAE) }}</h4>
         Baseline MAE
     </div>
-    <div class="col">
+    <div>
         <h4>{{ "%.2f"|format(weatherMAE) }}</h4>
         Weather model MAE
     </div>
 </div>
 
-{{ weatherChart|safe }}
-{{ forecastChart|safe }}
 
 <p>
     <strong>Method:</strong> Linear Regression models were trained on 2018
     data and evaluated on 2019 data. The baseline uses month, day of week
     and region, while the weather model also uses temperature and
     precipitation. MAE measures prediction error in units per region per day.
-    The forecast chart shows daily totals across all regions.
+    The table shows daily totals across all regions.
 </p>
 
 <p>
@@ -57,4 +55,13 @@
     Exact store locations are unavailable.
 </p>
 
+<h3>Actual and predicted demand (2019)</h3>
+<table>
+  <thead><tr><th>Date</th><th>Actual units</th><th>Predicted units</th></tr></thead>
+  <tbody>
+  {% for row in dailyResults %}
+    <tr><td>{{ row.PURCHASE_DATE }}</td><td>{{ row.Actual }}</td><td>{{ '%.1f'|format(row.Predicted) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endblock %}

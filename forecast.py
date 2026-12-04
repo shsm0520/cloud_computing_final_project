@@ -1,5 +1,4 @@
 import pandas as pd
-import requests
 from pathlib import Path
 import plotly.express as px
 from sklearn.linear_model import LinearRegression
@@ -7,6 +6,8 @@ from sklearn.metrics import mean_absolute_error
 from data_utils import filterTransactions
 
 def downloadWeather():
+    import requests
+
     regions = {
         'EAST': (40.71, -74.01),
         'WEST': (34.05, -118.24),
@@ -49,7 +50,7 @@ def downloadWeather():
 
     weather.to_csv(Path(__file__).parent / 'weather.csv', index=False)
 
-def getForecast(df):
+def getForecast(df, includeCharts=True):
     weather = pd.read_csv(Path(__file__).parent / 'weather.csv', parse_dates=['PURCHASE_DATE'])
     
     daily = df[['PURCHASE_DATE', 'STORE_REGION']].drop_duplicates()
@@ -75,6 +76,8 @@ def getForecast(df):
 
     train = daily['YEAR'] == 2018
     test = daily['YEAR'] == 2019
+    if not train.any() or not test.any():
+        raise ValueError('Weather-matched transactions are required in 2018 and 2019.')
 
     baselineModel = LinearRegression().fit(baseline[train], daily.loc[train, 'UNITS'])
     baselinePredictions = baselineModel.predict(baseline[test]).clip(min=0)
@@ -91,6 +94,17 @@ def getForecast(df):
     results = results.groupby('PURCHASE_DATE')[['UNITS', 'Predicted']].sum().reset_index()
     results = results.rename(columns={'UNITS': 'Actual'})
 
+    results['PURCHASE_DATE'] = results['PURCHASE_DATE'].dt.strftime('%b %d')
+    context = {
+        'temperatureCorrelation': temperatureCorrelation,
+        'precipitationCorrelation': precipitationCorrelation,
+        'baselineMAE': baselineMAE,
+        'weatherMAE': weatherMAE,
+        'dailyResults': results.to_dict('records'),
+    }
+    if not includeCharts:
+        return context
+
     weatherChart = px.scatter(
         daily, x='TEMPERATURE', y='UNITS', color='STORE_REGION',
         title='Temperature vs. Beverage Demand',
@@ -98,7 +112,6 @@ def getForecast(df):
                 'STORE_REGION': 'Region'}
     )
 
-    results['PURCHASE_DATE'] = results['PURCHASE_DATE'].dt.strftime('%b %d')
     
     forecastChart = px.line(
         results, x='PURCHASE_DATE', y=['Actual', 'Predicted'],
@@ -109,10 +122,7 @@ def getForecast(df):
     forecastChart.update_xaxes(type='category')
 
     return {
-        'temperatureCorrelation': temperatureCorrelation,
-        'precipitationCorrelation': precipitationCorrelation,
-        'baselineMAE': baselineMAE,
-        'weatherMAE': weatherMAE,
+        **context,
         'weatherChart': weatherChart.to_html(full_html=False, include_plotlyjs='cdn'),
         'forecastChart': forecastChart.to_html(full_html=False, include_plotlyjs=False)
     }
