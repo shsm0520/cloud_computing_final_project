@@ -1,5 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Dashboard</h1>
-<p>Not implemented yet.</p>
+
+<h2>Retail Dashboard</h2>
+<p>Analyzing the last seven days of August through December in 2018 and 2019.</p>
+
+<form method="get" class="d-flex gap-2 mb-4">
+    <select name="year" class="form-select">
+        <option value="">All years</option>
+        {% for year in years %}
+        <option value="{{ year }}" {% if filters.get('year') == year|string %}selected{% endif %}>
+            {{ year }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <select name="region" class="form-select">
+        <option value="">All regions</option>
+        {% for region in regions %}
+        <option {% if filters.get('region') == region %}selected{% endif %}>
+            {{ region }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <button class="btn btn-primary">Filter</button>
+</form>
+
+<div class="row text-center mb-4">
+    <div class="col">
+        <h4>${{ "{:,.2f}".format(spend) }}</h4>
+        Total spending
+    </div>
+    <div class="col">
+        <h4>{{ "{:,}".format(baskets) }}</h4>
+        Baskets
+    </div>
+    <div class="col">
+        <h4>{{ "{:,}".format(households) }}</h4>
+        Active households
+    </div>
+    <div class="col">
+        <h4>${{ "{:,.2f}".format(averageBasket) }}</h4>
+        Average basket value
+    </div>
+</div>
+
+{{ spendingChart|safe }}
+{{ commodityChart|safe }}
+
+<p>
+    Higher-spending months can help identify periods for increased inventory.
+    High-revenue commodities should be prioritized for product availability
+    and promotions.
+</p>
+
 {% endblock %}

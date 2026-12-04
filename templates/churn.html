@@ -1,5 +1,74 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Churn</h1>
-<p>Not implemented yet.</p>
+
+<h2>Customer Churn Analysis</h2>
+<p>
+    Comparing household spending and basket frequency between 2018 and 2019.
+    High risk indicates no observed purchases in 2019, while medium risk
+    indicates a decline of at least 30% in spending or basket frequency.
+</p>
+
+<div class="row text-center mb-4">
+    <div class="col">
+        <h4>{{ high }}</h4>
+        High risk
+    </div>
+    <div class="col">
+        <h4>{{ medium }}</h4>
+        Medium risk
+    </div>
+    <div class="col">
+        <h4>{{ low }}</h4>
+        Low risk
+    </div>
+    <div class="col">
+        <h4>{{ insufficient }}</h4>
+        Insufficient history
+    </div>
+</div>
+
+{{ chart|safe }}
+
+<p>
+    <strong>Finding:</strong> {{ high + medium }} of {{ households }}
+    observed households show signs of potential disengagement.
+</p>
+
+<p>
+    Retailers can target these households with personalized discounts,
+    loyalty rewards and promotions to encourage repeat purchases.
+</p>
+
+<p>
+    Risk estimates are based on sampled transaction periods and do not
+    confirm actual customer churn.
+</p>
+
+<h4>At-Risk Households</h4>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Household</th>
+            <th>2018 Spending</th>
+            <th>2019 Spending</th>
+            <th>2018 Baskets</th>
+            <th>2019 Baskets</th>
+            <th>Risk</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in atRisk %}
+        <tr>
+            <td>{{ row.household }}</td>
+            <td>${{ "{:,.2f}".format(row.oldSpend) }}</td>
+            <td>${{ "{:,.2f}".format(row.newSpend) }}</td>
+            <td>{{ row.oldBaskets }}</td>
+            <td>{{ row.newBaskets }}</td>
+            <td>{{ row.risk }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
 {% endblock %}
